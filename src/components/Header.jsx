@@ -13,10 +13,12 @@ export default function Header(props) {
         props.setActiveButton(buttonName);
     };
 
-    const { session, signOut } = userAuth()
+    const { session, isGuest, signOut } = userAuth()
     const navigate = useNavigate()
 
     useEffect(() => {
+            if (isGuest || !session?.user) return
+
             const fetchUserProfile = async () => {
                 try {
                     const profile = await getProfile();
@@ -28,7 +30,7 @@ export default function Header(props) {
             };
     
             fetchUserProfile();
-        }, []);
+        }, [isGuest, session]);
 
     async function handleSignOut() {
         await signOut()
@@ -46,16 +48,20 @@ export default function Header(props) {
                     <h1>Nutrition Coach</h1>
                 </div>
                 
-                <div className="avatar-wrapper">
-                    <img src={userProfile.avatar_url} alt="Avatar" width="50px" tabIndex="0" />
-                    <ul className="dropdown-menu">
-                        <li><p>{session?.user?.email}</p></li>
-                        <hr />
-                        <li><button onClick={() => handleProfile('Profile')}>Profile</button></li>
-                        <hr />
-                        <li><button onClick={handleSignOut}>Sign Out</button></li>
-                    </ul>
-                </div>
+                {isGuest ? (
+                    <Link className="guest-mode-link" to="/signIn">Guest mode · Sign in</Link>
+                ) : (
+                    <div className="avatar-wrapper">
+                        <img src={userProfile.avatar_url} alt="Avatar" width="50px" tabIndex="0" />
+                        <ul className="dropdown-menu">
+                            <li><p>{session?.user?.email}</p></li>
+                            <hr />
+                            <li><button onClick={() => handleProfile('Profile')}>Profile</button></li>
+                            <hr />
+                            <li><button onClick={handleSignOut}>Sign Out</button></li>
+                        </ul>
+                    </div>
+                )}
 
             </div>
             <nav className="header-navigation">

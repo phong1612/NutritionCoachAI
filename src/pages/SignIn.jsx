@@ -9,7 +9,7 @@ export default function SignUp() {
     const [error, setError] = useState('')
     const [loading, setLoading] = useState('')
 
-    const { session, signInUser } = userAuth()
+    const { signInUser, enterGuestMode } = userAuth()
     const navigate = useNavigate()
 
     const handleSignIn = async (e) => {
@@ -29,6 +29,11 @@ export default function SignUp() {
             setLoading(false)
         }
     };
+
+    const handleGuestAccess = () => {
+        enterGuestMode()
+        navigate('/Dashboard')
+    }
 
     return (
         <form className='SignIn_SignUp-container' onSubmit={handleSignIn}>
@@ -53,6 +58,9 @@ export default function SignUp() {
                     onChange={(e) => setPassword(e.target.value)}
                 />
                 <button type="submit">Sign In</button>
+                <button className='guest-button' type="button" onClick={handleGuestAccess}>
+                    Continue as Guest
+                </button>
                 <p> Don't have an account? <Link to='/signUp'>Sign Up</Link></p>
                 {error && <p style={{ color: "red" }}>{error}</p>}
             </div>

@@ -6,6 +6,7 @@ import styles from './AIAssistant.module.css'
 import { supabase } from '../../SupabaseCli'
 import { userAuth } from '../../context/AuthContext'
 import { loadMessages, saveMessages } from '../../services/chatServices'
+import { requestAi } from '../../services/aiRequests'
 import sidebar from '../../assets/sidebar.svg'
 
 export default function ChatUI(props) {
@@ -15,7 +16,8 @@ export default function ChatUI(props) {
     const [AIResponse, setAIResponse] = useState("")
     const [usedVoice, setUsedVoice] = useState(false)
     const [loadingMessages, setLoadingMessages] = useState(false)
-    const { session, signInUser } = userAuth()
+    const [requestError, setRequestError] = useState('')
+    const { session, isGuest } = userAuth()
     const user = session?.user
 
     // sync transcript into input when voice is used
@@ -26,7 +28,7 @@ export default function ChatUI(props) {
                 setMessage([]);
                 // return;
             }
-            if(props.conversationId && user?.id) {
+            if(props.conversationId && user?.id && !isGuest) {
                 setLoadingMessages(true)
                 const data = await loadMessages(props.conversationId);
                 console.log("Loaded messages:", data);
@@ -39,7 +41,7 @@ export default function ChatUI(props) {
         }
 
         fetchMessages();
-    }, [user, props.conversationId]);
+    }, [user, props.conversationId, isGuest]);
 
     // Functions for main Chat UI
     async function handleSend() {
@@ -52,11 +54,12 @@ export default function ChatUI(props) {
 
         const textToSend = inputText.trim() || transcript.trim()
         if (!textToSend) return;
+        setRequestError('')
 
         let convID = props.conversationId;
         let convoData = null;
 
-        if(!convID) {
+        if(!convID && user?.id && !isGuest) {
             const { data, error } = await supabase
                 .from('conversation')
                 .insert({user_id: user.id, title: textToSend, created_at: new Date().toISOString()})
@@ -70,19 +73,19 @@ export default function ChatUI(props) {
         // Add user's message to the chat
         setInputText('')  // clear input after sending
         const user_msg = {
-            conversation_id: convID,
-            user_id: user.id,
+            ...(convID && { conversation_id: convID }),
+            ...(user?.id && !isGuest && { user_id: user.id }),
             role: "user",
             content: textToSend,
             created_at: new Date().toISOString()
         }
         setMessage(prev => [...prev, user_msg])
-        await saveMessages(user_msg)
+        if (user?.id && !isGuest) await saveMessages(user_msg)
 
         // Loading for AI
         const AI_think = {
-            conversation_id: convID,
-            user_id: user.id,
+            ...(convID && { conversation_id: convID }),
+            ...(user?.id && !isGuest && { user_id: user.id }),
             role: "assistant",
             content: "Thinking...",
             created_at: new Date().toISOString()
@@ -90,19 +93,25 @@ export default function ChatUI(props) {
         setMessage(prev => [...prev, AI_think])
 
         // Send the message to API
-        const response = await fetch('/api/chat', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ message: textToSend, history: messageHistory })
-        });
-
-        const data = await response.json();
+        let data
+        try {
+            data = await requestAi('/api/chat', {
+                message: textToSend,
+                history: messageHistory,
+            }, {
+                isGuest,
+                accessToken: isGuest ? undefined : session?.access_token,
+            })
+        } catch (error) {
+            setMessage(prev => prev.filter(msg => msg !== AI_think))
+            setRequestError(error instanceof Error ? error.message : 'Chat request failed.')
+            setUsedVoice(false)
+            return
+        }
         
         const AI_msg = {
-            conversation_id: convID,
-            user_id: user.id,
+            ...(convID && { conversation_id: convID }),
+            ...(user?.id && !isGuest && { user_id: user.id }),
             role: "assistant",
             content: data.response,
             created_at: new Date().toISOString()
@@ -110,18 +119,12 @@ export default function ChatUI(props) {
         setMessage(prev =>
             prev.map(msg =>
                 msg.content === "Thinking..."
-                    ? {
-                        conversation_id: convID,
-                        user_id: user.id,
-                        role: "assistant",
-                        content: data.response,
-                        created_at: new Date().toISOString()
-                    }
+                    ? AI_msg
                     : msg
             )
         )
         
-        await saveMessages(AI_msg)
+        if (user?.id && !isGuest) await saveMessages(AI_msg)
         setLoadingMessages(false)
 
         if (convoData) {
@@ -168,6 +171,7 @@ export default function ChatUI(props) {
             </div>
             <div className={styles["chat-history"]}>
                 {loadingMessages && <p>Loading chat...</p>}
+                {requestError && <p role="alert">{requestError}</p>}
                 {messageHistory.length === 0 && (
                     <p className={styles["sous-msg"]}>
                         Good day. I'm SOUS, your culinary assistant. Ask me anything — 

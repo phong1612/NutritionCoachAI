@@ -8,6 +8,19 @@ export function userAuth() {
 
 export function AuthContextProvider({ children }) {
     const [session, setSession] = useState(undefined);
+    const [isGuest, setIsGuest] = useState(
+        () => sessionStorage.getItem('guestMode') === 'true'
+    );
+
+    const enterGuestMode = () => {
+        sessionStorage.setItem('guestMode', 'true');
+        setIsGuest(true);
+    };
+
+    const leaveGuestMode = () => {
+        sessionStorage.removeItem('guestMode');
+        setIsGuest(false);
+    };
 
     // Sign up Function
     const signUpNewUser = async (email, password) => {
@@ -36,6 +49,7 @@ export function AuthContextProvider({ children }) {
     // Sign Out
     const signOut = async () => {
         const {error} = await supabase.auth.signOut();
+        leaveGuestMode();
         if(error) {
             console.error("There was an error signing out: ", error)
         }
@@ -53,6 +67,7 @@ export function AuthContextProvider({ children }) {
                 console.error("Sign in error occurred: ", error)
                 return {success: false, error}
             }
+            leaveGuestMode();
             return {success: true, data}
         } catch(error) {
             console.error("An error occurred: ", error)
@@ -61,7 +76,14 @@ export function AuthContextProvider({ children }) {
     }
 
     return (
-        <AuthContext.Provider value={{session, signUpNewUser, signInUser, signOut}}>
+        <AuthContext.Provider value={{
+            session,
+            isGuest,
+            enterGuestMode,
+            signUpNewUser,
+            signInUser,
+            signOut
+        }}>
             {children}
         </AuthContext.Provider>
     );

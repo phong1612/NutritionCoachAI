@@ -1,6 +1,5 @@
-import { InferenceClient } from '@huggingface/inference'
-
-const hf = new InferenceClient(process.env.HF_ACCESS_TOKEN);
+import { chat } from '../lib/ai.js'
+import { enforceGuestRateLimit } from '../lib/guestRateLimit.js'
 const SYSTEM_PROMPT = `You are SOUS, an elite AI culinary assistant — precise, knowledgeable, and subtly witty, like a Michelin-starred chef meets a brilliant AI. You assist users with:
 - Step-by-step cooking instructions
 - Ingredient quantities and substitutions  
@@ -32,25 +31,23 @@ export default async function handler(req, res) {
             return res.status(400).json({ error: "Message must be a string" });
         }
 
+        if (await enforceGuestRateLimit(req, res)) {
+            return;
+        }
 
-
-        const response = await hf.chatCompletion({
-            model: "meta-llama/Llama-3.1-8B-Instruct:novita",
-            messages: [
-                {
-                    role: "system",
-                    content: SYSTEM_PROMPT
-                },
-                ...(history || []),
-                {
-                    role: "user",
-                    content: message
-                }
-            ],
-            max_tokens: 1024,
-        });
+        const response = await chat([
+            {
+                role: "system",
+                content: SYSTEM_PROMPT
+            },
+            ...(history || []),
+            {
+                role: "user",
+                content: message
+            }
+        ]);
         res.status(200).json({
-            response: response.choices[0].message.content,
+            response,
         });
     } catch (err) {
         console.error(err);

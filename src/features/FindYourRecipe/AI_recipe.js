@@ -1,16 +1,7 @@
 
+import { requestAi } from '../../services/aiRequests'
 
-export async function getRecipeFromMistral(ingredientsArr) {
-    const res = await fetch('/api/recipe', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ingredients: ingredientsArr})
-    });
-    
-    if(!res.ok) {
-        throw new Error("API req failed");
-    }
-
-    const data = await res.json();
-    return data.recipe;
+export async function getRecipeFromMistral(ingredientsArr, options) {
+    const data = await requestAi('/api/recipe', { ingredients: ingredientsArr }, options)
+    return data.recipe
 }
