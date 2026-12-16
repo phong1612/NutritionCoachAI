@@ -4,9 +4,14 @@ import { supabase } from '../../SupabaseCli'
 import styles from './AIAssistant.module.css'
 
 export default function Sidebar({ conversations, setConversations, activeConversationId, onSelectConversation, onNewChat }) {
-    const { session } = userAuth()
+    const { session, isGuest } = userAuth()
     const user = session?.user
     useEffect(() => {
+        if (isGuest || !user?.id) {
+            setConversations([])
+            return
+        }
+
         // load list of past conversations from supabase
         async function loadConversations() {
             const { data } = await supabase
@@ -17,7 +22,7 @@ export default function Sidebar({ conversations, setConversations, activeConvers
             setConversations(data || [])
         }
         loadConversations()
-    }, [activeConversationId])
+    }, [activeConversationId, isGuest, setConversations, user?.id])
 
     return (
         <div className={styles["sidebar"]}>

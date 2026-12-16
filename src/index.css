@@ -53,6 +53,15 @@ body {
   background-color: #C15B3A;
   cursor: pointer;
 }
+.register-container .guest-button {
+  background-color: transparent;
+  border: 1px solid #D17557;
+  color: #D17557;
+  font-size: 1rem;
+}
+.register-container .guest-button:hover {
+  background-color: #F7EAE5;
+}
 
 /* Sign In */
 
@@ -115,6 +124,17 @@ header .menu .menu-title > h1 {
   cursor: pointer;
   background-color: white;
   font-weight: 700;
+}
+
+.guest-mode-link {
+  margin-left: auto;
+  margin-right: 20px;
+  color: #D17557;
+  text-decoration: none;
+}
+
+.guest-mode-link:hover {
+  text-decoration: underline;
 }
 
 

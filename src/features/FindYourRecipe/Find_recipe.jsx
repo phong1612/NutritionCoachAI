@@ -3,9 +3,12 @@ import IngredientList from './IngredientList'
 import AIRecipe from './AIRecipe'
 import { getRecipeFromMistral } from './AI_recipe'
 import styles from './Find_recipe.module.css'
+import { userAuth } from '../../context/AuthContext'
 export default function Find_recipe() {
     const [ingredients, setIngredient] = useState([])
     const [loading, setLoading] = useState(false)
+    const [requestError, setRequestError] = useState('')
+    const { session, isGuest } = userAuth()
     function addIngredient(formData) {
         const new_ingredient = formData.get('Ingredient')
         if (new_ingredient != "") {
@@ -18,9 +21,18 @@ export default function Find_recipe() {
 
     async function getRecipe() {
         setLoading(true);
-        const AIrecipe = await getRecipeFromMistral(ingredients);
-        setLoading(false);
-        setRecipe(AIrecipe);
+        setRequestError('')
+        try {
+            const AIrecipe = await getRecipeFromMistral(ingredients, {
+                isGuest,
+                accessToken: isGuest ? undefined : session?.access_token,
+            })
+            setRecipe(AIrecipe)
+        } catch (error) {
+            setRequestError(error instanceof Error ? error.message : 'Recipe request failed.')
+        } finally {
+            setLoading(false)
+        }
     }
     // Cycle through to provide Loading animation
     const dotFrame = ["", ".", "..", "..."];
@@ -57,6 +69,7 @@ export default function Find_recipe() {
                     ingredients={ingredients}
                 />}
                 {loading && <h1>Loading{dotFrame[dot]}</h1>}
+                {requestError && <p role="alert">{requestError}</p>}
                 {recipe && <AIRecipe recipe={recipe}/>}
             </section>
         </main>

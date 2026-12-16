@@ -1,10 +1,11 @@
 .ai-wrapper {
     display: flex;
+    width: 100%;
 }
 
 /* Side Bar CSS */
 .sidebar {
-    width: 20%;
+    flex: 0 0 20%;
     height: calc(100vh - 150px);
     border: 1px solid black;
     padding: 10px;
@@ -41,7 +42,8 @@
 .chat-UI {
     display: flex;
     flex-direction: column;
-    width: 80%;
+    flex: 1 1 0;
+    min-width: 0;
     height: calc(100vh - 150px);          /* full viewport height */
     overflow: hidden;
 }

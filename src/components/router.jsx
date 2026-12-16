@@ -15,7 +15,7 @@ export const router = createBrowserRouter([
         <Dashboard/>
     </PrivateRoute>},
     {path: "/profile", element:
-    <PrivateRoute>
+    <PrivateRoute requireAuth>
         <UserProfile/>
     </PrivateRoute>},
 ]);
